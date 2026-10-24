@@ -1,7 +1,7 @@
 # Development
 
 How ren is built and how changes land. Code rules are in [conventions.md](conventions.md);
-the design contract is in [design.md](design.md).
+the design contract is in [concepts.md](concepts.md) and [goals.md](goals.md).
 
 ## Set up
 
@@ -44,15 +44,15 @@ correspond to those versions. `pixi run test-all` runs the suite on every suppor
 2. **Keep it small.** One logical change per branch. If it can't be explained in a sentence,
    split it.
 3. **Change code and docs together.** If a rule changes, update `conventions.md`. If behaviour
-   changes, update `design.md`. Stale docs are bugs.
+   changes, update the design contract. Stale docs are bugs.
 4. **Run the checks.** All three in [Gates](#gates) must pass.
 5. **Write the commit and pull request for a human.** Say what changed and why, not which
    files moved.
 
 ## Design changes
 
-`docs/design.md` is the contract: goals, roles, contracts, and acceptance criteria. Update it
-first when a behaviour change contradicts it.
+`docs/concepts.md` and `docs/goals.md` are the contract: goals, roles, contracts, and
+acceptance criteria. Update them first when a behaviour change contradicts them.
 
 Prefer deletion to addition. The runtime dependency list is `httpx` and nothing else; a
 proposal that adds one must justify it.
