@@ -246,25 +246,3 @@ class ContractSchemas(TypedDict):
     Task: dict[str, JsonValue]
     CuratorReport: dict[str, JsonValue]
     ActorReport: dict[str, JsonValue]
-
-
-# --- observability ---------------------------------------------------------
-
-
-class TraceEvent(TypedDict, total=False):
-    seq: int
-    ts: float
-    kind: str
-    phase: str
-    label: str
-    turn: str
-    step: int
-    name: str
-    status: str
-    duration_ms: int
-    result: str
-    task: str
-    args_preview: str
-    result_preview: str
-    n_messages: int
-    message: ChatMessage

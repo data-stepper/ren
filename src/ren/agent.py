@@ -10,12 +10,11 @@ from __future__ import annotations
 
 import asyncio
 import json
-import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import cast
 
-from ren import config, trace
+from ren import config
 from ren.contracts import (
     AskFn,
     ChatFn,
@@ -71,32 +70,15 @@ async def _run_tool(
     label: str,
     root: Path,
     scope: Scope | None,
-    *,
-    turn: str,
-    step: int,
 ) -> str:
-    """Run one tool call: print progress, enforce scope, trace, and report."""
+    """Run one tool call: print progress, enforce scope, and report."""
     print(f"[{label}] {tool.name} {_preview(args)}")
-    start = time.monotonic()
     try:
         result = await tool.func(**args, root=root, scope=scope)
     except Exception as exc:  # noqa: BLE001 - the loop is the boundary
         result = f"error: {exc}"
-    duration_ms = int((time.monotonic() - start) * 1000)
-    failed = result.startswith("error:")
-    trace.emit(
-        kind="tool",
-        label=label,
-        turn=turn,
-        step=step,
-        name=tool.name,
-        status="error" if failed else "ok",
-        duration_ms=duration_ms,
-        args_preview=_preview(args),
-        result_preview=_preview(result),
-    )
     # TODO: decide how (and whether) to persist a diagnostic record of each
-    # tool call: name, status, duration, and capped arguments/result.
+    # tool call: name, status, and capped arguments/result.
     print(f"  {_preview(result)}")
     return _cap(result)
 
@@ -116,7 +98,6 @@ async def run_agent(
 ) -> str:
     """The one loop: call the model, run tools, apply stop conditions."""
     workspace = root or Path.cwd()
-    turn = label
     schemas = make_schema(tools)
     messages: list[ChatMessage] = list(history or [])
     messages.insert(0, ChatMessage(role="system", content=system))
@@ -131,21 +112,12 @@ async def run_agent(
         reply = await chat(messages, schemas, on_text=on_text)
         messages.append(reply)
         step += 1
-        trace.emit(
-            kind="turn",
-            label=label,
-            turn=turn,
-            step=step,
-            n_messages=len(messages),
-        )
         calls = reply.get("tool_calls") or []
         if not calls:
             return reply.get("content", "")
         for call in calls:
             payload = cast(dict[str, JsonValue], call)
-            result = await _execute(
-                tools, payload, label, workspace, scope, turn=turn, step=step
-            )
+            result = await _execute(tools, payload, label, workspace, scope)
             messages.append(
                 ChatMessage(
                     role="tool",
@@ -164,9 +136,6 @@ async def _execute(
     label: str,
     root: Path,
     scope: Scope | None,
-    *,
-    turn: str,
-    step: int,
 ) -> str:
     """Dispatch one tool call by name, parsing its JSON arguments."""
     function = call.get("function")
@@ -188,7 +157,7 @@ async def _execute(
         if not isinstance(parsed, dict):
             return "error: arguments must be a JSON object"
         args = cast(dict[str, JsonValue], parsed)
-    return await _run_tool(tool, args, label, root, scope, turn=turn, step=step)
+    return await _run_tool(tool, args, label, root, scope)
 
 
 def _parse_json(text: str) -> dict[str, JsonValue] | None:

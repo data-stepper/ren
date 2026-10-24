@@ -63,7 +63,7 @@ function will do, a config option with one value, a helper used once.
 ## Reporting a bug
 
 Open an issue with the command you ran, what you expected, and what happened. For a live run,
-include the model name and the relevant part of the trace, with anything private removed.
+include the model name and the relevant part of the output, with anything private removed.
 Never paste your API key.
 
 ## Security

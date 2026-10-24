@@ -47,7 +47,6 @@ What ren is for, what it refuses to be, and the principles that decide close cal
    in the lowest place that owns it, exactly once. Otherwise it is lost.
 9. **Out-of-scope is explicit.** Non-trivial tasks name what they are not doing.
 10. **Smaller wins.** When two designs are equally good, take the smaller one.
-11. **Observable.** Every run leaves a trace: what ran and what was refused.
 
 ## Contracts
 
