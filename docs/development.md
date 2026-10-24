@@ -9,7 +9,9 @@ the design contract is in [concepts.md](concepts.md) and [goals.md](goals.md).
 pixi install
 ```
 
-A live run needs `OPENROUTER_API_KEY`. Tests do not; they fake every model call.
+The environment installs ren itself in editable mode, so `pixi shell` then `ren` runs the
+CLI (also available as `pixi run ren`). A live run needs `OPENROUTER_API_KEY`. Tests do not;
+they fake every model call.
 
 ## Gates
 

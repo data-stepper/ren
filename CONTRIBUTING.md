@@ -31,7 +31,8 @@ and a short conversation avoids a large rewrite.
 pixi install
 ```
 
-Run the checks before opening a pull request:
+`pixi shell` puts the editable `ren` command on PATH, so `ren` runs the CLI from inside the
+environment. Run the checks before opening a pull request:
 
 ```bash
 pixi run all-checks

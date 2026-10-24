@@ -44,6 +44,11 @@ Pick by who needs to see the error:
   When we pick a design, keep it to one helper, never let it break a run, and never
   put secrets in a record.
 
+## CLI
+
+- The command line exposes only user-facing actions. Internal contract schemas and other
+  plumbing stay hidden from users.
+
 ## Tools
 
 - Every filesystem path goes through the scope guard first.

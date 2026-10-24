@@ -1,5 +1,4 @@
-"""The command line: interactive chat by default, one-shot for scripting,
-schema dump.
+"""The command line: interactive chat by default, one-shot for scripting.
 
 The chat session keeps one bounded `MemoryStore` alive for its lifetime, so
 context accumulates across turns while the main agent's transcript stays
@@ -22,7 +21,6 @@ from ren.llm import LLMError
 from ren.memory import MemoryStore
 from ren.orchestrator import GateError, Orchestrator
 from ren.prompts import main_system
-from ren.task import json_schemas
 
 BOLD = "\033[1m"
 DIM = "\033[2m"
@@ -35,7 +33,6 @@ USAGE = f"""{BOLD}ren{RESET} - a coding agent for humans
 Usage:
   ren "intent"     run one intent to completion and exit
   ren              start the interactive chat
-  ren schema       print the four contract JSON Schemas
   ren --help       show this message
 
 Chat commands: /help  /keys  /clear  /q"""
@@ -129,7 +126,7 @@ def one_shot(intent: str, root: Path) -> None:
 
 
 def main() -> None:
-    """Parse `sys.argv` and dispatch to help, schema, one-shot, or the chat."""
+    """Parse `sys.argv` and dispatch to help, one-shot, or the chat."""
     args = sys.argv[1:]
     root = Path.cwd()
     try:

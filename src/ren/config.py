@@ -58,4 +58,3 @@ def api_key() -> str:
     if not key:
         raise RuntimeError("OPENROUTER_API_KEY is not set")
     return key
-

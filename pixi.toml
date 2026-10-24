@@ -4,26 +4,17 @@ version = "0.0.1"
 channels = ["conda-forge"]
 platforms = ["osx-arm64", "linux-64"]
 
+# Shared tooling. Python is pinned per feature below so each environment gets
+# exactly one interpreter.
 [dependencies]
-python = ">=3.15"
-httpx = ">=0.28"
 pytest = ">=8"
 pytest-asyncio = ">=0.24"
 ruff = ">=0.6"
 ty = ">=0.0.91"
 
-[tasks]
-lint = "ruff check . && ruff format --check ."
-format = "ruff format ."
-typecheck = "ty check src/ren tests"
-test = "pytest -q"
-all-checks = { depends-on = ["lint", "typecheck", "test"] }
-test-all = { depends-on = [
-    { task = "test", environment = "py312" },
-    { task = "test", environment = "py313" },
-    { task = "test", environment = "py314" },
-    { task = "test", environment = "py315" },
-] }
+# Install the project itself so `ren` is on PATH inside `pixi shell`.
+[pypi-dependencies]
+ren-agent = { path = ".", editable = true }
 
 [feature.py312.dependencies]
 python = "3.12.*"
@@ -38,7 +29,21 @@ python = "3.14.*"
 python = "3.15.*"
 
 [environments]
+default = ["py315"]
 py312 = ["py312"]
 py313 = ["py313"]
 py314 = ["py314"]
 py315 = ["py315"]
+
+[tasks]
+lint = "ruff check . && ruff format --check ."
+format = "ruff format ."
+typecheck = "ty check src/ren tests"
+test = "pytest -q"
+all-checks = { depends-on = ["lint", "typecheck", "test"] }
+test-all = { depends-on = [
+    { task = "test", environment = "py312" },
+    { task = "test", environment = "py313" },
+    { task = "test", environment = "py314" },
+    { task = "test", environment = "py315" },
+] }
