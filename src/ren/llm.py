@@ -21,7 +21,6 @@ from ren.contracts import (
     ToolCall,
     ToolCallSlot,
     ToolSchema,
-    Usage,
 )
 
 
@@ -103,7 +102,6 @@ async def stream_chat(
         "messages": cast(JsonValue, messages),
         "temperature": temperature,
         "stream": True,
-        "stream_options": {"include_usage": True},
     }
     if tools:
         payload["tools"] = cast(JsonValue, tools)
@@ -133,8 +131,7 @@ async def _stream_once(
     """One streaming request. Raises `httpx` errors for the caller."""
     content: list[str] = []
     tool_calls: dict[int, ToolCallSlot] = {}
-    usage: Usage = {}
-    async with httpx.AsyncClient(timeout=config.TIMEOUT_S) as client:
+    async with httpx.AsyncClient(timeout=config.HTTP_TIMEOUT_S) as client:
         async with client.stream(
             "POST", config.API_URL, headers=_headers(), json=payload
         ) as response:
@@ -151,9 +148,6 @@ async def _stream_once(
                     continue
                 if not isinstance(chunk, dict):
                     continue
-                raw_usage = chunk.get("usage")
-                if isinstance(raw_usage, dict):
-                    usage = cast(Usage, raw_usage)
                 apply_chunk(chunk, content, tool_calls, on_text)
     message = ChatMessage(role="assistant", content="".join(content))
     if tool_calls:
@@ -167,6 +161,4 @@ async def _stream_once(
             )
             for _, slot in sorted(tool_calls.items())
         ]
-    if usage:
-        message["_usage"] = usage
     return message

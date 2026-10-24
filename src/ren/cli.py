@@ -16,7 +16,6 @@ from pathlib import Path
 from ren import config
 from ren.agent import main_tools, run_agent
 from ren.contracts import ChatMessage
-from ren.limits import LimitExceeded
 from ren.llm import LLMError
 from ren.memory import MemoryStore
 from ren.orchestrator import GateError, Orchestrator
@@ -136,6 +135,6 @@ def main() -> None:
             print(USAGE)
         else:
             one_shot(" ".join(args), root)
-    except (GateError, LLMError, LimitExceeded, RuntimeError) as exc:
+    except (GateError, LLMError, RuntimeError) as exc:
         print(f"{RED}error: {exc}{RESET}", file=sys.stderr)
         raise SystemExit(1) from exc

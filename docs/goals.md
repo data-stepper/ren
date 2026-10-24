@@ -11,7 +11,7 @@ What ren is for, what it refuses to be, and the principles that decide close cal
 3. **Verified done.** Every criterion is decidable: a command, an artifact, a statement, an
    absence, or a budget. A separate reader confirms each against fresh evidence. The actor's
    report is not proof.
-4. **Mechanical limits.** Scope, bash allowlist, write budgets, turns, time, and cost are
+4. **Mechanical limits.** Scope, bash allowlist, write budgets, and turns are
    enforced in code. A limit that is not a mechanism is not a limit.
 5. **Minimalism.** Fewest roles, tools, files, lines, and tokens. The smallest solution wins.
 
@@ -47,7 +47,7 @@ What ren is for, what it refuses to be, and the principles that decide close cal
    in the lowest place that owns it, exactly once. Otherwise it is lost.
 9. **Out-of-scope is explicit.** Non-trivial tasks name what they are not doing.
 10. **Smaller wins.** When two designs are equally good, take the smaller one.
-11. **Observable.** Every run leaves a trace: what ran, what it cost, and what was refused.
+11. **Observable.** Every run leaves a trace: what ran and what was refused.
 
 ## Contracts
 

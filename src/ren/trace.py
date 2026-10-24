@@ -1,7 +1,7 @@
 """In-process trace of agent events.
 
 A bounded, append-only list of events emitted by the loop for observability:
-what was dispatched, what it cost, and what was refused. Single-threaded
+what was dispatched and what was refused. Single-threaded
 asyncio, so appends are atomic between awaits and no lock is needed.
 """
 

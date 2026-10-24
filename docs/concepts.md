@@ -26,7 +26,8 @@ flowchart TD
 - **Curator**: a read-only run. It surveys, drafts a task, certifies readiness, verifies done,
   or drafts a materialization. Its tools are the read-only tools plus memory read and write.
   It has no bash.
-- **Actor**: a writing run, scoped to one certified task and given a budget. Its tools are the
+- **Actor**: a writing run, scoped to one certified task and given write limits and a turn
+  cap. Its tools are the
   task's grant, narrowed to a fixed ceiling, plus memory read and `report`.
 
 These are not three agent types. They are the same loop with different prompts and tools.

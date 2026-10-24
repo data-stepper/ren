@@ -16,7 +16,6 @@ from pathlib import Path
 from typing import cast
 
 from ren import config, trace
-from ren import limits as limits_mod
 from ren.contracts import (
     AskFn,
     ChatFn,
@@ -109,18 +108,13 @@ async def run_agent(
     tools: dict[str, Tool],
     label: str,
     chat: ChatFn = stream_chat,
-    max_steps: int | None = None,
     stream_output: bool = False,
     root: Path | None = None,
     scope: Scope | None = None,
-    limits: limits_mod.Limits | None = None,
     stop_when: Callable[[], bool] | None = None,
     history: list[ChatMessage] | None = None,
 ) -> str:
-    """The one loop: check budgets, call the model, run tools, stop."""
-    budgets = limits or limits_mod.Limits()
-    usage = limits_mod.Usage()
-    started = time.monotonic()
+    """The one loop: call the model, run tools, apply stop conditions."""
     workspace = root or Path.cwd()
     turn = label
     schemas = make_schema(tools)
@@ -133,22 +127,10 @@ async def run_agent(
 
     on_text: TextCallback | None = _stream if stream_output else None
     step = 0
-    while True:
-        if max_steps is not None and step >= max_steps:
-            return config.MAX_STEPS_MARKER
-        limits_mod.check(budgets, usage, time.monotonic() - started)
-        try:
-            reply = await asyncio.wait_for(
-                chat(messages, schemas, on_text=on_text),
-                timeout=budgets.timeout_s,
-            )
-        except TimeoutError:
-            return "error: model call timed out"
-        usage.add(reply)
+    while step < config.MAX_TURNS:
+        reply = await chat(messages, schemas, on_text=on_text)
         messages.append(reply)
         step += 1
-        # TODO: decide how (and whether) to persist a diagnostic record of each
-        # turn: label, step, turns used, and cost.
         trace.emit(
             kind="turn",
             label=label,
@@ -173,6 +155,7 @@ async def run_agent(
             )
         if stop_when is not None and stop_when():
             return reply.get("content", "")
+    return config.MAX_STEPS_MARKER
 
 
 async def _execute(
@@ -327,7 +310,6 @@ async def dispatch_actor(
             chat=chat,
             root=workspace,
             scope=scope,
-            limits=limits_mod.Limits.from_task(task),
             stop_when=lambda: box.report is not None,
         )
     finally:

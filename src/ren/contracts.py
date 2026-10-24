@@ -44,21 +44,11 @@ class ToolCallSlot(TypedDict):
     arguments: str
 
 
-class Usage(TypedDict, total=False):
-    prompt_tokens: int
-    completion_tokens: int
-    input_tokens: int
-    output_tokens: int
-    cost: float
-    total_cost: float
-
-
 class ChatMessage(TypedDict, total=False):
     role: ChatRole
     content: str
     tool_calls: list[ToolCall]
     tool_call_id: str
-    _usage: Usage
 
 
 type ParameterType = Literal[
@@ -144,9 +134,6 @@ class ToolsGrant(TypedDict, total=False):
 
 
 class LimitsDict(TypedDict, total=False):
-    max_turns: int
-    timeout_s: float
-    max_cost_usd: float
     max_lines_written: int
     max_files_touched: int
 
