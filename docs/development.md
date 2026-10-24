@@ -17,7 +17,7 @@ A change lands only when all three checks pass:
 
 | Command | Checks |
 |---|---|
-| `pixi run lint` | style and import order (line length 100) |
+| `pixi run lint` | style and import order (line length 80) |
 | `pixi run typecheck` | types |
 | `pixi run test` | behaviour |
 
