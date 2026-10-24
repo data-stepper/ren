@@ -15,7 +15,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import cast
 
-from ren import config, log, trace
+from ren import config, trace
 from ren import limits as limits_mod
 from ren.contracts import (
     AskFn,
@@ -96,18 +96,8 @@ async def _run_tool(
         args_preview=_preview(args),
         result_preview=_preview(result),
     )
-    log.record(
-        root,
-        "tool",
-        label=label,
-        turn=turn,
-        step=step,
-        name=tool.name,
-        failed=failed,
-        duration_ms=duration_ms,
-        args=_preview(args),
-        result=_cap(result),
-    )
+    # TODO: decide how (and whether) to persist a diagnostic record of each
+    # tool call: name, status, duration, and capped arguments/result.
     print(f"  {_preview(result)}")
     return _cap(result)
 
@@ -157,15 +147,8 @@ async def run_agent(
         usage.add(reply)
         messages.append(reply)
         step += 1
-        log.record(
-            workspace,
-            "turn",
-            label=label,
-            turn=turn,
-            step=step,
-            turns=usage.turns,
-            cost_usd=usage.cost_usd,
-        )
+        # TODO: decide how (and whether) to persist a diagnostic record of each
+        # turn: label, step, turns used, and cost.
         trace.emit(
             kind="turn",
             label=label,

@@ -35,7 +35,6 @@ correspond to those versions. `pixi run test-all` runs the suite on every suppor
 - **Inject the model. Never call it.** Pass a fake `chat=` callable to `run_agent` and assert
   on the messages and return values. No network, no API key, no mocking library.
 - Pass `root=tmp_path` to anything that touches the filesystem.
-- `conftest.py` sets `LOG=0`, so tests never write logs.
 - A few sharp tests are better than broad shallow coverage.
 
 ## Making a change

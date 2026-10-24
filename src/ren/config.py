@@ -1,4 +1,4 @@
-"""Configuration and paths, with no third-party dependencies.
+"""Configuration constants and environment access, no third-party deps.
 
 The only module allowed to read the environment. Everything else is a constant
 or a pure function of an explicit workspace root.
@@ -7,14 +7,12 @@ or a pure function of an explicit workspace root.
 from __future__ import annotations
 
 import os
-from pathlib import Path
 
 API_URL = "https://openrouter.ai/api/v1/chat/completions"
 DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash"
 
-# ren's scratch directory for diagnostic logs only. Never durable knowledge,
-# never committed.
-WORK_DIR_NAME = ".ren"
+# TODO: decide how ren should do diagnostics/logging. If we add a scratch
+# directory for it, it must never hold durable knowledge and never be committed.
 
 # memory store caps
 MEMORY_MAX_VALUE_CHARS = 5000
@@ -49,11 +47,6 @@ LLM_ERROR_MAX_CHARS = 500
 MAX_STEPS_MARKER = "(stopped: max steps reached)"
 
 
-def work_dir(root: Path) -> Path:
-    """The per-workspace scratch directory. Diagnostics only."""
-    return root / WORK_DIR_NAME
-
-
 def model() -> str:
     """The model id, overridable with `MODEL`."""
     return os.environ.get("MODEL", DEFAULT_MODEL)
@@ -66,15 +59,3 @@ def api_key() -> str:
         raise RuntimeError("OPENROUTER_API_KEY is not set")
     return key
 
-
-def log_file(root: Path) -> Path:
-    """The JSONL log path, overridable with `LOG_FILE`."""
-    override = os.environ.get("LOG_FILE")
-    if override:
-        return Path(override)
-    return work_dir(root) / "logs" / "conversation.jsonl"
-
-
-def log_enabled() -> bool:
-    """Whether diagnostic logging is on. `LOG=0` disables it."""
-    return os.environ.get("LOG", "1") != "0"

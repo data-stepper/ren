@@ -40,8 +40,9 @@ Pick by who needs to see the error:
 ## Logging
 
 - Product output is plain `print`.
-- All diagnostic logging goes through one helper. No `logging`, no ad-hoc file writes.
-- Logging must never break a run. Secrets never appear in a record.
+- TODO: decide how ren should do diagnostics/logging. It is out of scope for now.
+  When we pick a design, keep it to one helper, never let it break a run, and never
+  put secrets in a record.
 
 ## Tools
 
