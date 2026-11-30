@@ -1,0 +1,28 @@
+[package]
+name = "ren-web"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ren-types.workspace = true
+console_error_panic_hook = "0.1"
+futures = "0.3"
+gloo-net = "0.6"
+gloo-timers = { version = "0.3", features = ["futures"] }
+js-sys = "0.3"
+leptos = { version = "0.7", features = ["csr"] }
+serde.workspace = true
+serde_json.workspace = true
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = [
+    "Document",
+    "Element",
+    "HtmlElement",
+    "HtmlInputElement",
+    "HtmlTextAreaElement",
+    "KeyboardEvent",
+    "Location",
+    "Window",
+] }

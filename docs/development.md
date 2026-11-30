@@ -1,59 +1,77 @@
 # Development
 
-How ren is built and how changes land. Code rules are in [conventions.md](conventions.md);
-the design contract is in [concepts.md](concepts.md) and [goals.md](goals.md).
+Rust workspace. The current implementation plan is [PLAN.md](../PLAN.md). Code
+rules are in [conventions.md](conventions.md); the behavioural contract is in
+[goals.md](goals.md); the design is in [architecture.md](architecture.md) and
+[ui.md](ui.md).
 
 ## Set up
 
 ```bash
-pixi install
-```
+rustup target add wasm32-unknown-unknown
+cargo install trunk just
 
-The environment installs ren itself in editable mode, so `pixi shell` then `ren` runs the
-CLI (also available as `pixi run ren`). A live run needs `OPENROUTER_API_KEY`. Tests do not;
-they fake every model call.
+just build      # trunk build, then cargo build --release -p ren
+```
 
 ## Gates
 
-A change lands only when all three checks pass:
+A change lands only when all of these pass:
 
-| Command | Checks |
-|---|---|
-| `pixi run lint` | style and import order (line length 80) |
-| `pixi run typecheck` | types |
-| `pixi run test` | behaviour |
+```bash
+cargo fmt --all --check
+cargo clippy -p ren -p ren-types --all-targets -- -D warnings
+cargo test -p ren -p ren-types
+```
 
-`pixi run all-checks` runs all three. Run `pixi run format` before finishing. CI checks
-formatting but does not apply it.
+`just check` runs all three. `just web` rebuilds the frontend; `just run` runs
+the debug binary.
 
-## Python versions
+## Run
 
-ren supports Python 3.12, 3.13, 3.14, and 3.15. The pixi environments `py312`–`py315`
-correspond to those versions. `pixi run test-all` runs the suite on every supported version.
+```bash
+just run
+# or
+cargo run -p ren -- serve --no-open
+```
 
-## Testing
+A live run needs `OPENROUTER_API_KEY`. Tests never call the network: they use
+`ScriptedClient` and temp directories.
 
-- One test file per module: `tests/test_<module>.py`. No `tests/__init__.py`.
-- **Inject the model. Never call it.** Pass a fake `chat=` callable to `run_agent` and assert
-  on the messages and return values. No network, no API key, no mocking library.
-- Pass `root=tmp_path` to anything that touches the filesystem.
-- A few sharp tests are better than broad shallow coverage.
+Only one server may own a workspace. Stop a running `ren` before changing the
+database or running recovery tests. The v2 plan adds a workspace lock; until
+then, a second `serve` can requeue live work.
+
+## Layout
+
+```
+crates/
+  ren-types/   shared DTOs, config shapes, wire messages (no IO, wasm-safe)
+  ren/         native server, store, agent runtime, tools, CLI
+    src/store/ SQLite schema, event log, claims, proposals, human interactions
+    src/llm/   streaming client, SSE framer, tool-call accumulator
+    src/tools/ builtin fs tools, scope guard, bash, MCP stdio client
+    src/agent/ coordinator, subagents, timers, cancellation, wakeups
+    src/server/ axum REST + WebSocket, embedded assets
+    src/cli.rs clap commands
+  ren-web/     Leptos CSR board (trunk)
+```
+
+The frontend is embedded into the binary with `rust-embed`. Debug builds read
+`crates/ren-web/dist` from disk, so `trunk serve` can hot-reload.
 
 ## Making a change
 
-1. **Open an issue first for anything non-trivial.** Agree on the shape before writing code.
-2. **Keep it small.** One logical change per branch. If it can't be explained in a sentence,
-   split it.
-3. **Change code and docs together.** If a rule changes, update `conventions.md`. If behaviour
-   changes, update the design contract. Stale docs are bugs.
-4. **Run the checks.** All three in [Gates](#gates) must pass.
-5. **Write the commit and pull request for a human.** Say what changed and why, not which
-   files moved.
+1. Keep one logical change per branch.
+2. Add or update the test that proves the behaviour.
+3. Update the doc or schema the change makes stale.
+4. Run `just check`.
+5. Write the commit and pull request for a human: what changed and why.
 
 ## Design changes
 
-`docs/concepts.md` and `docs/goals.md` are the contract: goals, roles, contracts, and
-acceptance criteria. Update them first when a behaviour change contradicts them.
-
-Prefer deletion to addition. The runtime dependency list is `httpx` and nothing else; a
-proposal that adds one must justify it.
+The ticket workflow, agent capabilities, and enforced constraints are in
+[goals.md](goals.md). The runtime protocol and failure semantics are in
+[architecture.md](architecture.md). Configuration shapes are
+`ren-types/src/config.rs`; change the schema version when the on-disk contract
+changes. Update [decisions.md](decisions.md) when a durable decision changes.

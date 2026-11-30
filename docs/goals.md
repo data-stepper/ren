@@ -1,62 +1,83 @@
-# Goals, non-goals, and principles
+# Goals
 
-What ren is for, what it refuses to be, and the principles that decide close calls.
+Ren is a human-first kanban board with one coordinator agent per ticket. Humans
+own intent and acceptance criteria. The coordinator owns progress and is the
+only agent that moves a ticket.
 
-## Goals
+```mermaid
+flowchart TD
+    A[Human creates a ticket] --> B[Optional: From Transcript proposes 3-6 short ACs]
+    B --> C[Human selects, edits, or discards ACs]
+    C --> D[Create ticket: status Inbox]
+    D --> E[Coordinator claims: Working]
+    E --> F[Coordinator spawns subagents with explicit tools]
+    F --> G[Subagents work and call submit_report]
+    G --> H{Terminal state?}
+    H -- Worker failed/exhausted --> I[Coordinator wakes, inspects, decides]
+    I --> F
+    H -- Work complete --> J[Independent reviewer checks every AC]
+    J -- Fail --> F
+    J -- Pass --> K[Move to Review]
+    K --> L[Blocking retro: ask the human how to improve the harness]
+    L --> M[Propose followups and harness changes]
+    M --> N[Move to Done]
+    N --> O[Human one-click adds followups]
+```
 
-1. **One source of truth.** Everything ren reads or writes is also something a human reads or
-   writes. Agent-only formats are not allowed.
-2. **Bounded context.** Working knowledge lives in an in-RAM key-value store with hard size
-   limits, and is dropped when the run ends.
-3. **Verified done.** Every criterion is decidable: a command, an artifact, a statement, an
-   absence, or a budget. A separate reader confirms each against fresh evidence. The actor's
-   report is not proof.
-4. **Mechanical limits.** Scope, bash allowlist, write budgets, and turns are
-   enforced in code. A limit that is not a mechanism is not a limit.
-5. **Minimalism.** Fewest roles, tools, files, lines, and tokens. The smallest solution wins.
+## Rules
 
-## Non-goals
+- **Humans own every ticket field.** The human owns title, description,
+  acceptance criteria, priority, and labels, and can edit any of them at any
+  time. The New Ticket flow may propose ACs from a pasted transcript, but the
+  human selects, edits, or discards them. The coordinator may edit the
+  description through its own tool but cannot edit ACs, priority, or labels.
+- **AC edits are audited.** Acceptance criteria are human-editable rather than
+  locked at creation; every edit is recorded with before/after state. There are
+  no silent edits.
+- **Humans comment freely.** A human can comment on a ticket at any time;
+  comments are shown latest-first alongside coordinator comments.
+- **Only the coordinator moves tickets.** Humans create, edit, comment, answer,
+  stop, reopen, and approve. Subagents never move tickets.
+- **The coordinator cannot touch the repository.** It talks to the human and to
+  subagents. Workers hold filesystem and shell tools.
+- **Subagents cannot spawn subagents and cannot talk to the human.** They finish
+  only through an explicit structured `submit_report`.
+- **Prose is not completion.** Text-only turns, max turns, and timeouts are
+  failures with a reason; only a valid report is success.
+- **The coordinator wakes on terminal states.** It does not wait forever for a
+  dead or stuck worker; it inspects the context and decides.
+- **Verification is independent.** A reviewer subagent checks every criterion
+  from fresh evidence. A pass must carry evidence. Review and done require a
+  passing reviewer report.
+- **The retro is mandatory.** After review passes, the coordinator asks the
+  human how to make the workflow faster, safer, smarter, or more accurate. It
+  proposes followups and harness changes; an approved change is applied by a
+  write-enabled subagent.
+- **All human decisions are recorded.** Acceptance decisions, title,
+  description, priority, label, and AC edits, comments, answers, stops, reopens,
+  and approvals become `human_interactions` and events (`TicketEdited`,
+  `Comment`), available to the coordinator's retros.
+- **Constraints are code.** Path scope, the changed-line budget, bash policy,
+  tool allowlists, timers, legal transitions, reviewer gates, and server
+  ownership are enforced by the engine, not requested in a prompt.
+- **One server owns a workspace.** A second `ren serve` refuses with the
+  existing URL; it never requeues live work.
+- **Fail loudly.** A stuck agent is visible and killable; a failed verification
+  reopens work; an exhausted budget or dead worker blocks or wakes the
+  coordinator instead of disappearing.
 
-- No agent-first files: `AGENTS.md`, `CLAUDE.md`, `SKILL.md`, `.cursor/`, memory files,
-  context dumps, notes, or committed logs.
-- No fourth role. Planning and verification are curator tasks; review is the human's job.
-- No database, vector store, or index. Memory is a dictionary.
-- No dynamic scheduler. Dependencies are static and declared up front.
-- No web UI, TUI, daemon, or HTTP API. The CLI is the only interface.
-- No work across repositories. No auto-commit, merge, or push.
-- No per-role models or routing. One model serves every role.
-- No frameworks. One runtime dependency (`httpx`); the rest is the standard library.
+## Ready and done
 
-## Design principles
+A ticket is ready when the human has at least one acceptance criterion.
+It is done when the reviewer confirms every criterion with evidence, the
+blocking retro is complete, and the coordinator moves it to done.
 
-1. **Roles, not agent types.** Main, curator, and actor run the same loop with different
-   prompts and tools. There is no second loop and no role class.
-2. **Capability is tool-set membership.** To remove an ability from a role, remove the tool.
-   Then check every path, command, and write with the scope guard.
-3. **The main agent cannot touch the environment.** It has six tools: three memory tools, two
-   dispatches, and `ask_human`. It never reads, writes, or runs anything.
-4. **Pass context by key, not by value.** A dispatch names the memory keys it may see and gets
-   a filtered view, not a copy.
-5. **Keys are visible; values are read on demand.** The key list is injected into every prompt
-   and kept current; it is the table of contents.
-6. **Enforce the shape of an action.** Requiring an explicit path argument is what turns "stay
-   in scope" into a guarantee.
-7. **Fail, don't loop.** An unsatisfiable criterion returns a blocker with a hypothesis. A
-   criterion is retried at most twice before it escalates.
-8. **Knowledge materializes.** What a run learns is written into the repository in human form,
-   in the lowest place that owns it, exactly once. Otherwise it is lost.
-9. **Out-of-scope is explicit.** Non-trivial tasks name what they are not doing.
-10. **Smaller wins.** When two designs are equally good, take the smaller one.
+## Human surface
 
-## Contracts
-
-**Definition of Ready.** A curator confirms that the intent is clear, every criterion is
-decidable and has an evidence rule, the criteria are enough for the intent, the toolset is
-enough and no larger, and out-of-scope is filled in above the triviality threshold.
-
-**Definition of Done.** A verifying curator re-runs every command criterion from fresh
-evidence, checks every artifact predicate, judges every statement with a citation, confirms
-every absence, and measures every budget. The actor's report is never evidence.
-
-**Triviality threshold.** A change touching at most one file and twenty lines, with no new
-dependency, can skip the loop: ren proposes a diff through `ask_human`.
+- Title, description, and ACs at the top, with priority and label badges; an
+  Edit mode exposes every field.
+- Blockers: every pending proposal or question, one-click where possible.
+- Comments: latest first, with a composer.
+- Status updates: compact per-agent rows, expandable; live activity off by
+  default.
+- The board must remain readable with many agents running in parallel.

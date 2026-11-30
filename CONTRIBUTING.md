@@ -4,67 +4,72 @@ How to set up, what a good change looks like, and how to get it reviewed.
 
 ## Ground rules
 
-- **Human-first artifacts only.** No `AGENTS.md`, `CLAUDE.md`, `SKILL.md`, `.cursor/`, memory
-  files, or notes. A change that adds one is rejected.
-- **Minimalism wins.** Fewest roles, tools, files, lines, and tokens. Delete before you add.
-- **One runtime dependency.** `httpx`; everything else is the standard library.
-- **Limits are code.** If a rule matters, it is a mechanism with a test, not a sentence in a
-  prompt.
+- **The board is human-first.** Humans own intent and acceptance criteria. The
+  coordinator owns progress and is the only agent that moves tickets.
+- **Context is a bridge.** Summaries and decisions by default; raw detail on
+  demand.
+- **Constraints are code.** If a rule matters, it is a mechanism with a test,
+  not a sentence in a prompt.
+- **Minimalism wins.** Fewest roles, tools, files, lines, and tokens. Delete
+  before you add.
+- **One source of truth.** Durable information lives in its owning
+  human-readable document.
 - **Be kind.** Critique the change, not the person.
 
 ## Before you start
 
 Read, in order:
 
-1. `README.md`: what ren is.
-2. `docs/concepts.md`: the vocabulary and the model.
-3. `docs/goals.md`: what it is for and what it refuses to be.
-4. `docs/conventions.md`: the rules for the code.
-5. `docs/development.md`: how development is organized.
-
-For a non-trivial change, open an issue and agree on the approach first. ren is opinionated,
-and a short conversation avoids a large rewrite.
+1. `docs/vision.md`: why Ren exists, goals, and non-goals.
+2. `PLAN.md`: the current implementation plan.
+3. `docs/goals.md`: the board workflow and its invariants.
+4. `docs/architecture.md`: runtime, protocols, failure semantics, locking.
+5. `docs/ui.md`: the human surface.
+6. `docs/configuration.md`: the `.ren/` files.
+7. `docs/conventions.md`: rules for the code.
+8. `docs/development.md`: setup and checks.
+9. `docs/runbook/code-review.md`: how to review a change.
 
 ## Set up
 
 ```bash
-pixi install
+rustup target add wasm32-unknown-unknown
+cargo install trunk just
+just check
 ```
 
-`pixi shell` puts the editable `ren` command on PATH, so `ren` runs the CLI from inside the
-environment. Run the checks before opening a pull request:
+A live run needs `OPENROUTER_API_KEY`; tests use `ScriptedClient` and do not
+need network access.
 
-```bash
-pixi run all-checks
-```
-
-A live run needs `OPENROUTER_API_KEY`; tests do not.
+Only one `ren` process may own a workspace. Stop a running server before
+changing the database or running recovery tests.
 
 ## What a good change looks like
 
 - It does one thing, and can be described in one sentence.
 - It has a test that fails without it and passes with it.
 - It keeps imports acyclic and the public surface small.
+- It enforces new constraints in code, not only in prompts.
+- It preserves `submit_report`, reviewer, wake, and single-server semantics.
+- It records new human decisions in `human_interactions`.
+- It keeps live activity and raw context off by default in the UI.
 - It updates any documentation its change makes stale.
-- It adds no runtime dependency without a strong reason.
-
-ren rejects these even though they are common: an abstraction with one caller, a class where a
-function will do, a config option with one value, a helper used once.
+- It adds no dependency without a strong reason.
 
 ## Pull request checklist
 
-- [ ] `pixi run all-checks` passes.
+- [ ] `just check` passes.
 - [ ] A test covers the new behaviour or the fix.
-- [ ] No agent-first file is added.
+- [ ] Durable context is recorded in its owning human-readable document.
 - [ ] Changed docs are updated.
 - [ ] The commit message says why, not just what.
 - [ ] No secret, key, personal path, or private note is in the diff.
 
 ## Reporting a bug
 
-Open an issue with the command you ran, what you expected, and what happened. For a live run,
-include the model name and the relevant part of the output, with anything private removed.
-Never paste your API key.
+Open an issue with the command you ran, what you expected, and what happened. For
+a live run, include the model name and the relevant part of the output, with
+anything private removed. Never paste your API key.
 
 ## Security
 

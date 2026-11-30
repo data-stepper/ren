@@ -219,3 +219,12 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 pixi.lock
+
+# Rust
+/target
+/crates/ren-web/dist
+/crates/ren-web/target
+.ren/
+*.db
+*.db-wal
+*.db-shm
