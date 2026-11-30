@@ -2,19 +2,63 @@ name: Release
 
 on:
   push:
-    tags:
-      - "v*"
+    branches: [main]
+    tags: ["v*"]
   workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
+  actions: write
 
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  meta:
+    name: release metadata
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      title: ${{ steps.meta.outputs.title }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compute release tag
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(awk '
+            /^\[workspace\.package\]/ { in_pkg=1; next }
+            in_pkg && /^version[[:space:]]*=/ {
+              sub(/.*=[[:space:]]*/, "", $0)
+              gsub(/["[:space:]]/, "", $0)
+              print $0
+              exit
+            }
+          ' Cargo.toml)
+          if [ -z "${version}" ]; then
+            echo "could not read workspace version from Cargo.toml" >&2
+            exit 1
+          fi
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            tag="${GITHUB_REF_NAME}"
+            title="ren ${tag}"
+          else
+            tag="v${version}-main.${GITHUB_RUN_NUMBER}"
+            title="ren ${tag}"
+          fi
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "title=${title}" >> "$GITHUB_OUTPUT"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
   build:
     name: build ${{ matrix.target }}
+    needs: meta
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -49,10 +93,7 @@ jobs:
         run: |
           set -euo pipefail
           target="${{ matrix.target }}"
-          tag="${{ github.ref_name }}"
-          if [[ "${GITHUB_REF_TYPE:-}" != "tag" ]]; then
-            tag="manual-${GITHUB_RUN_NUMBER}"
-          fi
+          tag="${{ needs.meta.outputs.tag }}"
           name="ren-${tag}-${target}"
           mkdir -p "dist/${name}"
           cp "target/${target}/release/ren" "dist/${name}/ren"
@@ -67,9 +108,26 @@ jobs:
           path: ${{ steps.package.outputs.tarball }}
           if-no-files-found: error
 
+  release:
+    name: publish release
+    needs: [meta, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download binaries
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: List assets
+        run: ls -lh dist
+
       - name: Create or update GitHub Release
-        if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
-          files: ${{ steps.package.outputs.tarball }}
+          tag_name: ${{ needs.meta.outputs.tag }}
+          name: ${{ needs.meta.outputs.title }}
+          target_commitish: ${{ github.sha }}
           generate_release_notes: true
+          files: dist/*.tar.gz
+          fail_on_unmatched_files: true
