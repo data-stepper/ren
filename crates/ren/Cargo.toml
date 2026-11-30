@@ -1,0 +1,47 @@
+[package]
+name = "ren"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "ren"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ren"
+path = "src/main.rs"
+
+[dependencies]
+ren-types.workspace = true
+anyhow.workspace = true
+async-trait.workspace = true
+axum.workspace = true
+clap.workspace = true
+dirs.workspace = true
+figment.workspace = true
+futures-util.workspace = true
+globset.workspace = true
+mime_guess.workspace = true
+open.workspace = true
+regex.workspace = true
+reqwest.workspace = true
+rusqlite.workspace = true
+rust-embed.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+similar.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+toml.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+tracing-appender.workspace = true
+tracing-subscriber.workspace = true
+walkdir.workspace = true
+
+[dev-dependencies]
+http-body-util.workspace = true
+tempfile.workspace = true
+tower = { version = "0.5", features = ["util"] }

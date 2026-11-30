@@ -1,0 +1,37 @@
+# Gitleaks configuration for the ren repository.
+#
+# Extends the built-in default ruleset (which already covers common API keys,
+# tokens, private keys, etc.) and adds an allowlist for paths that must never
+# be published or that legitimately contain non-secret example values.
+#
+# See https://github.com/gitleaks/gitleaks for the config format.
+
+[extend]
+# Inherit every rule from gitleaks' default configuration.
+useDefault = true
+
+[[allowlists]]
+description = "Build artifacts, local state, and lockfiles that are not published."
+paths = [
+  # Rust build output (contains a prebuilt binary and compiled deps).
+  '''(^|/)target/''',
+  # Local ren state: SQLite DB with tickets/transcripts that may hold PII.
+  '''(^|/)\.ren/''',
+  # Dependency lockfile: hashes, not secrets.
+  '''(^|/)Cargo\.lock$''',
+  # Vendored/generated web assets.
+  '''(^|/)crates/ren-web/dist/''',
+]
+
+[[allowlists]]
+description = "Test fixtures and docs that intentionally contain fake/example credentials."
+# Only example/placeholder values belong here; real secrets must never be added.
+paths = [
+  '''(^|/)tests?/fixtures?/''',
+  '''(^|/)testdata/''',
+  '''(^|/)docs/.*\.md$''',
+]
+# Placeholder values used in docs and tests (e.g. "test-key", "sk-example").
+regexes = [
+  '''(?i)(example|sample|dummy|fake|placeholder|redacted|test[-_]?key|your[-_]?api[-_]?key)''',
+]

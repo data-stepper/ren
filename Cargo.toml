@@ -1,0 +1,40 @@
+[workspace]
+members = ["crates/ren-types", "crates/ren", "crates/ren-web"]
+default-members = ["crates/ren"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+ren-types = { path = "crates/ren-types" }
+anyhow = "1"
+async-trait = "0.1"
+axum = { version = "0.8", features = ["ws", "macros"] }
+clap = { version = "4", features = ["derive"] }
+dirs = "5"
+figment = { version = "0.10", features = ["toml", "env"] }
+futures-util = "0.3"
+globset = "0.4"
+http-body-util = "0.1"
+mime_guess = "2"
+open = "5"
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+rust-embed = "8"
+schemars = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+similar = "2"
+tempfile = "3"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "process", "fs", "io-util", "signal", "net"] }
+tokio-util = "0.7"
+toml = "0.8"
+tower-http = { version = "0.6", features = ["trace"] }
+tracing = "0.1"
+tracing-appender = "0.2"
+tracing-subscriber = { version = "0.3", features = ["json", "env-filter"] }
+walkdir = "2"
